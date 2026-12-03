@@ -217,7 +217,7 @@ capital(){
 },
 circ(){
  const stock=db.lots.filter(l=>l.left>0);
- return searchBox('نام شخص یا کالا')+`<h3>به تفکیک شخص (انبار + فروش وصول‌نشده)</h3>`+(db.persons.map(p=>`<div class="card" data-s="${esc(p.name)}"><div class="row"><b>${esc(p.name)}</b><span class="sky">${toman(circulating(p.id))}</span></div></div>`).join('')||none('شخصی ثبت نشده است.'))+`<h3>کالاهای انبار به قیمت خرید: ${toman(sum(stock,l=>l.left*l.cost))}</h3>`+stock.map(l=>{const n=byId('products',l.pid)?.name||'';return `<div class="card" data-s="${esc(n+' '+l.pays.map(x=>personName(x.person)).join(' '))}"><div class="row"><b>${esc(n)}</b><span>${toman(l.left*l.cost)}</span></div><div class="muted">${fa(l.left)} عدد × ${toman(l.cost)}، خریدار: ${l.pays.map(x=>esc(personName(x.person))).join('، ')||'—'}</div></div>`}).join('');
+ return searchBox('نام شخص یا کالا')+`<h3>به تفکیک شخص (انبار + فروش وصول‌نشده)</h3>`+(db.persons.map(p=>`<div class="card" data-s="${esc(p.name)}"><div class="row"><b>${esc(p.name)}</b><span class="sky">${toman(circulating(p.id))}</span></div></div>`).join('')||none('شخصی ثبت نشده است.'))+`<h3>کالاهای انبار به قیمت خرید: ${toman(sum(stock,l=>l.left*l.cost))}</h3>`+stock.map(l=>{const n=byId('products',l.pid)?.name||'کالای حذف‌شده';return `<div class="card" data-s="${esc(n+' '+l.pays.map(x=>personName(x.person)).join(' '))}"><div class="row"><b>${esc(n)}</b><span>${toman(l.left*l.cost)}</span></div><div class="muted">${fa(l.left)} عدد × ${toman(l.cost)}، خریدار: ${l.pays.map(x=>esc(personName(x.person))).join('، ')||'—'}</div><button class="btn red" onclick="delLot('${l.id}')">حذف</button></div>`}).join('');
 },
 cash(){
  return `<div class="card"><label>نام شخص</label><input id="mn"><label>پول نقد (تومان)</label><input id="mc" inputmode="numeric"><button class="btn" onclick="addPerson()">افزودن</button></div>`+searchBox('نام شخص')+db.persons.map(p=>`<div class="card" data-s="${esc(p.name)}"><b>${esc(p.name)}</b><label>پول نقد فعلی (دستی اصلاح کنید)</label><input id="c_${p.id}" inputmode="numeric" value="${p.cash}"><div class="muted">${toman(p.cash)}</div><button class="btn alt" onclick="setCash('${p.id}')">ذخیره مبلغ</button></div>`).join('');
@@ -284,13 +284,14 @@ function saveBuy(){
  if(sum(pays,p=>p.amount)!==qty*cost)return alert(`جمع پرداخت‌ها باید دقیقاً ${toman(qty*cost)} باشد.`);
  const given=pays.filter(p=>p.amount>0);
  if(commit(()=>{
+  if(!byId('products',arg))return 'این کالا حذف شده است.';
   for(const p of given){const x=byId('persons',p.person);if(x.cash<p.amount)return `ثبت نشد: نقد «${x.name}» ${toman(x.cash)} است ولی ${toman(p.amount)} نوشته‌اید.`;x.cash-=p.amount}
   db.lots.push({id:uid(),pid:arg,date,qty,left:qty,cost,pays:given});
  }))goBack();
 }
 function delLot(id){
  if(!confirm('این خرید حذف شود و پول آن به نقد خریداران برگردد؟'))return;
- if(commit(()=>{if(used(id))return 'از این خرید فروش ثبت شده است.';byId('lots',id).pays.forEach(p=>{const x=byId('persons',p.person);if(x)x.cash+=p.amount});db.lots=db.lots.filter(l=>l.id!==id)}))render();
+ if(commit(()=>{if(used(id))return 'حذف نشد: از این خرید فروش ثبت شده است. اول فاکتور آن را حذف کنید.';byId('lots',id).pays.forEach(p=>{const x=byId('persons',p.person);if(x)x.cash+=p.amount});db.lots=db.lots.filter(l=>l.id!==id)}))render();
 }
 
 /* مشتری و ویزیتور */
